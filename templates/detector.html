@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🌍 Language Detector</title>
+  <style>
+    /* Reset and setup */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #acb6e5);
+      height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .container {
+      background-color: rgba(255, 255, 255, 0.95);
+      padding: 50px 40px;
+      border-radius: 20px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      max-width: 600px;
+      width: 90%;
+      animation: fadeIn 0.9s ease-in-out;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      font-size: 30px;
+      color: #34495e;
+      margin-bottom: 20px;
+    }
+
+    .icon {
+      font-size: 50px;
+      margin-bottom: 15px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 15px;
+      font-size: 16px;
+      border: none;
+      border-radius: 12px;
+      resize: none;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      box-shadow: 0 0 5px #3498db;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 30px;
+      font-size: 16px;
+      background: linear-gradient(to right, #3498db, #6dd5fa);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(to right, #2980b9, #51c4fc);
+    }
+
+    #result {
+      margin-top: 25px;
+      padding: 15px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #2c3e50;
+      border-radius: 10px;
+      background-color: #ecf0f1;
+      box-shadow: 0 0 12px rgba(52, 152, 219, 0.3);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #result.show {
+      opacity: 1;
+    }
+
+    .loading {
+      font-style: italic;
+      color: #888;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Animated background circles */
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      animation: floatUp 10s linear infinite;
+    }
+
+    .bubble:nth-child(1) {
+      width: 80px;
+      height: 80px;
+      left: 10%;
+      animation-duration: 20s;
+    }
+    .bubble:nth-child(2) {
+      width: 40px;
+      height: 40px;
+      left: 30%;
+      animation-duration: 15s;
+    }
+    .bubble:nth-child(3) {
+      width: 100px;
+      height: 100px;
+      left: 70%;
+      animation-duration: 25s;
+    }
+    .bubble:nth-child(4) {
+      width: 60px;
+      height: 60px;
+      left: 85%;
+      animation-duration: 18s;
+    }
+
+    @keyframes floatUp {
+      0% {
+        bottom: -100px;
+        opacity: 0;
+      }
+      50% {
+        opacity: 0.7;
+      }
+      100% {
+        bottom: 100vh;
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Glowing animated bubbles -->
+  <div class="bubble"></div>
+  <div class="bubble"></div>
+  <div class="bubble"></div>
+  <div class="bubble"></div>
+
+  <div class="container">
+    <div class="icon">🌐</div>
+    <h1>Language Detection</h1>
+    <textarea id="inputText" placeholder="Type a sentence..."></textarea><br>
+    <button onclick="predictLanguage()">🔍 Predict Language</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const inputBox = document.getElementById("inputText");
+    const resultDiv = document.getElementById("result");
+
+    inputBox.addEventListener("keydown", function(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        predictLanguage();
+      }
+    });
+
+    async function predictLanguage() {
+      const sentence = inputBox.value.trim();
+      resultDiv.classList.remove("show");
+
+      if (!sentence) {
+        resultDiv.innerText = "⚠️ Please enter a sentence.";
+        resultDiv.classList.add("show");
+        return;
+      }
+
+      resultDiv.innerText = "⏳ Predicting...";
+      resultDiv.classList.add("show", "loading");
+
+      try {
+        const response = await fetch("http://127.0.0.1:5000/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sentence })
+        });
+
+        const data = await response.json();
+        resultDiv.classList.remove("loading");
+
+        if (data.language) {
+          resultDiv.innerText = "🌍 Predicted Language: " + data.language;
+        } else {
+          resultDiv.innerText = "❌ Error: " + (data.error || "Unexpected response");
+        }
+        resultDiv.classList.add("show");
+      } catch (error) {
+        resultDiv.innerText = "❌ Failed to connect to server.";
+        resultDiv.classList.remove("loading");
+        resultDiv.classList.add("show");
+      }
+    }
+  </script>
+
+</body>
+</html>
